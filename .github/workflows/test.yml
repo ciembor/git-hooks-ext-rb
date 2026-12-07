@@ -1,0 +1,39 @@
+name: Test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        ruby: ['2.6', '3.2', '3.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      - run: ruby test/unit.rb
+      - run: GIT_HOOKS_EXT_BIN="$PWD/bin/git-hooks-ext" sh test/run.sh
+      - run: sh test/package.sh
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - name: Build the reference Git for reproducible coverage
+        env:
+          GHE_COMPAT_CACHE: ${{ runner.temp }}/quality-git
+        run: |
+          test/compat/build-git.sh 2.39.3 files
+          echo "$GHE_COMPAT_CACHE/git-2.39.3" >> "$GITHUB_PATH"
+          echo "GIT_EXEC_PATH=$GHE_COMPAT_CACHE/git-2.39.3" >> "$GITHUB_ENV"
+      - run: rake mutation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quality-reports
+          path: |
+            coverage/
+            mutation/
