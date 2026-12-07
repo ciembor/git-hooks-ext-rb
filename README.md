@@ -5,7 +5,7 @@ Ruby implementation of [git-hooks-ext](https://github.com/ciembor/git-hooks-ext)
 ## Install
 
 ```sh
-gem install git-hooks-ext
+gem install git-hooks-ext-rb
 cd your-repository
 git-hooks-ext install
 ```
@@ -18,7 +18,7 @@ project, run the following once from the project with the installed bundle:
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-BUNDLE_BIN="$(cd "$HOME/.local/bin" && pwd -P)" bundle binstubs git-hooks-ext
+BUNDLE_BIN="$(cd "$HOME/.local/bin" && pwd -P)" bundle binstubs git-hooks-ext-rb
 ```
 
 Include `$HOME/.local/bin` in your shell's `PATH`. These launchers use the

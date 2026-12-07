@@ -1,6 +1,6 @@
 require_relative 'lib/git_hooks_ext/version'
 Gem::Specification.new do |s|
-  s.name = 'git-hooks-ext'
+  s.name = 'git-hooks-ext-rb'
   s.version = GitHooksExt::VERSION
   s.summary = 'Extended Git hook events'
   s.authors = ['git-hooks-ext contributors']

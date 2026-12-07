@@ -7,12 +7,12 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$root"
 version=$(cat VERSION)
 mkdir -p "$tmp/project/vendor/cache" "$tmp/user-bin"
-gem build git-hooks-ext.gemspec --output "$tmp/project/vendor/cache/git-hooks-ext-$version.gem"
+gem build git-hooks-ext-rb.gemspec --output "$tmp/project/vendor/cache/git-hooks-ext-rb-$version.gem"
 cd "$tmp/project"
-printf 'source "https://rubygems.org"\ngem "git-hooks-ext", "%s"\n' "$version" >Gemfile
+printf 'source "https://rubygems.org"\ngem "git-hooks-ext-rb", "%s"\n' "$version" >Gemfile
 bundle config set --local path vendor/bundle
 bundle install --local
-BUNDLE_BIN="$tmp/user-bin" bundle binstubs git-hooks-ext
+BUNDLE_BIN="$tmp/user-bin" bundle binstubs git-hooks-ext-rb
 export PATH="$tmp/user-bin:$PATH"
 git init -q "$tmp/other"
 cd "$tmp/other"

@@ -4,7 +4,7 @@ root=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$root"
-gem build git-hooks-ext.gemspec --output "$tmp/helper.gem"
+gem build git-hooks-ext-rb.gemspec --output "$tmp/helper.gem"
 export GEM_HOME="$tmp/gems" GEM_PATH="$tmp/gems" PATH="$tmp/gems/bin:$PATH"
 gem install --local --no-document "$tmp/helper.gem"
 test "$(git-hooks-ext --version)" = "git-hooks-ext $(cat VERSION)"
