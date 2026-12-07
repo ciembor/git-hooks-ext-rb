@@ -134,6 +134,13 @@ jobs:
           EXPECTED: ${{ matrix.expected }}
         run: |
           test/compat/e2e.sh "$GHE_COMPAT_CACHE/git-$VERSION/git" "$PWD/bin/git-hooks-ext" "$REF_FORMAT" "$EXPECTED" | tee e2e.tsv
+      - name: Check the original implementation on failure
+        if: failure()
+        run: |
+          git clone --quiet https://github.com/ciembor/git-hooks-ext.git reference
+          git -C reference checkout --quiet 371a97066b825bde08e8269d04159ffa4a4b7709
+          make -C reference
+          test/compat/e2e.sh "${{ runner.temp }}/git-hooks-ext-git-compat/git-${{ matrix.version }}/git" "$PWD/reference/git-hooks-ext" "${{ matrix.ref_format }}" "${{ matrix.expected }}"
       - name: Exercise config hooks and symbolic transactions
         if: matrix.version == '2.55.0' && matrix.ref_format == 'files'
         env:
