@@ -126,21 +126,19 @@ jobs:
           test/compat/build-git.sh "$VERSION" "$REF_FORMAT" | tee result.tsv
           actual=$(awk 'NR > 1 { print $5 }' result.tsv | paste -sd, -)
           test "$actual" = "$EXPECTED"
-      - name: Run gem end-to-end events with the selected Git
+      - name: Compare Ruby and C on real Git operations
         env:
           GHE_COMPAT_CACHE: ${{ runner.temp }}/git-hooks-ext-git-compat
           VERSION: ${{ matrix.version }}
           REF_FORMAT: ${{ matrix.ref_format }}
           EXPECTED: ${{ matrix.expected }}
         run: |
-          test/compat/e2e.sh "$GHE_COMPAT_CACHE/git-$VERSION/git" "$PWD/bin/git-hooks-ext" "$REF_FORMAT" "$EXPECTED" | tee e2e.tsv
-      - name: Check the original implementation on failure
-        if: failure()
-        run: |
           git clone --quiet https://github.com/ciembor/git-hooks-ext.git reference
           git -C reference checkout --quiet 371a97066b825bde08e8269d04159ffa4a4b7709
           make -C reference
-          test/compat/e2e.sh "${{ runner.temp }}/git-hooks-ext-git-compat/git-${{ matrix.version }}/git" "$PWD/reference/git-hooks-ext" "${{ matrix.ref_format }}" "${{ matrix.expected }}"
+          GHE_PARITY_LOG="$PWD/c-events.txt" test/compat/e2e.sh "$GHE_COMPAT_CACHE/git-$VERSION/git" "$PWD/reference/git-hooks-ext" "$REF_FORMAT" "$EXPECTED"
+          GHE_PARITY_LOG="$PWD/ruby-events.txt" test/compat/e2e.sh "$GHE_COMPAT_CACHE/git-$VERSION/git" "$PWD/bin/git-hooks-ext" "$REF_FORMAT" "$EXPECTED"
+          diff -u c-events.txt ruby-events.txt
       - name: Exercise config hooks and symbolic transactions
         if: matrix.version == '2.55.0' && matrix.ref_format == 'files'
         env:
@@ -156,4 +154,5 @@ jobs:
           name: git-${{ matrix.version }}-${{ matrix.ref_format }}
           path: |
             result.tsv
-            e2e.tsv
+            c-events.txt
+            ruby-events.txt

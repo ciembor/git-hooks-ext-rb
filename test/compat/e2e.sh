@@ -41,6 +41,11 @@ GIT_CONFIG_NOSYSTEM=1
 export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE
 
+if test -n "${GHE_PARITY_LOG:-}"; then
+	export GIT_AUTHOR_DATE='2001-01-01T00:00:00+0000'
+	export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"
+fi
+
 version=$($git_bin version | sed 's/^git version //')
 git_minor=$(printf '%s\n' "$version" | sed -n 's/^[0-9]*\.\([0-9]*\).*/\1/p')
 root=$(mktemp -d "${TMPDIR:-/tmp}/git-hooks-ext-e2e.XXXXXX")
@@ -58,6 +63,11 @@ check_events() {
 	fi
 	if test ! -f "$actual"; then
 		: >"$actual"
+	fi
+	if test -n "${GHE_PARITY_LOG:-}"; then
+		printf '%s\n' "CASE $name" >>"$GHE_PARITY_LOG"
+		sed "s|$root|<root>|g" "$actual" >>"$GHE_PARITY_LOG"
+		return
 	fi
 	if ! diff -u "$root/expected" "$actual"; then
 		printf '%s %s %s: event mismatch\n' "$version" "$ref_format" "$name" >&2
@@ -79,6 +89,11 @@ check_event_set() {
 		: >"$actual"
 	fi
 	sort "$actual" >"$root/actual"
+	if test -n "${GHE_PARITY_LOG:-}"; then
+		printf '%s\n' "CASE $name" >>"$GHE_PARITY_LOG"
+		sed "s|$root|<root>|g" "$root/actual" >>"$GHE_PARITY_LOG"
+		return
+	fi
 	if ! diff -u "$root/expected" "$root/actual"; then
 		printf '%s %s %s: event mismatch\n' "$version" "$ref_format" "$name" >&2
 		exit 1
