@@ -7,10 +7,9 @@ module GitHooksExt
       end
       verbose = value('config', '--bool', '--get', 'git-hooks-ext.verbose') == 'true'
       path = hook_path(event)
-      if path && File.executable?(path) && !File.directory?(path)
+      if path && File.executable?(path)
         warn "[git-hooks-ext] #{event} ➠ #{event}" if verbose
-        system(path, *args)
-        return child_status($?)
+        return run_program(path, *args)
       end
       return 0 unless system('git', 'hook', 'run', '--allow-unknown-hook-name', '--ignore-missing',
                              'git-hooks-ext-probe', '--', out: File::NULL, err: File::NULL)

@@ -16,7 +16,7 @@ module GitHooksExt
         warn "#{dir}: #{e.message}"
         return 1
       end
-      program = $0.include?('/') ? File.expand_path($0) : 'git-hooks-ext'
+      program = installed_program
       File.write(File.join(dir, 'reference-transaction'),
                  "#!/bin/sh\n# git-hooks-ext legacy bridge\nexec #{quote(program)} reference-transaction \"$@\"\n")
       File.chmod(0755, File.join(dir, 'reference-transaction'))
@@ -61,8 +61,8 @@ module GitHooksExt
     def list(scope, args)
       return usage unless args.empty?
 
-      out, status = Open3.capture2('git', 'config', scope, '--get-regexp', '^hook\..*\.event$', err: File::NULL)
-      return error('failed to read hook configuration', status.exitstatus) unless [0, 1].include?(status.exitstatus)
+      out, status = Open3.capture2('git', 'config', scope, '--get-regexp', '^hook\..*\.event$', binmode: true)
+      return error('failed to read hook configuration') unless [0, 1].include?(status.exitstatus)
 
       header
       out.each_line do |line|
@@ -102,6 +102,14 @@ module GitHooksExt
     end
 
     private
+
+    def installed_program
+      return 'git-hooks-ext' unless $0.include?('/')
+
+      File.realpath($0)
+    rescue SystemCallError
+      $0
+    end
 
     def missing_hook(name, scope)
       error("hook '#{name}' is not configured in #{scope}")

@@ -7,7 +7,7 @@ module GitHooksExt
     def apply(refs, state)
       return unless refs.any? { |ref| Ref.zero?(ref.old) }
 
-      directory = value('rev-parse', '--git-path', 'git-hooks-ext-state')
+      directory = value('rev-parse', '--git-path', 'git-hooks-ext-state', err: File::NULL)
       return unless directory
       return error("cannot use private snapshot directory #{directory}") unless private_directory?(directory)
 
@@ -87,7 +87,7 @@ module GitHooksExt
     end
 
     def ref_value(name)
-      v = value('symbolic-ref', '--quiet', '--no-recurse', '--', name)
+      v = value('symbolic-ref', '--quiet', '--no-recurse', '--', name, err: File::NULL)
       return "ref:#{v}" if v
 
       output, status = Open3.capture2('git', 'rev-parse', '--verify', '--quiet', '--end-of-options', name)

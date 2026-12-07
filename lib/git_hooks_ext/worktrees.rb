@@ -1,5 +1,7 @@
 module GitHooksExt
   class Worktrees < Command
+    class InvalidList < StandardError; end
+
     def worktree(args)
       if args.empty?
         warn 'usage: git-hooks-ext worktree <command> [args...]'
@@ -23,6 +25,8 @@ module GitHooksExt
         return status unless status.zero?
       end
       0
+    rescue InvalidList
+      error('invalid worktree list output')
     end
 
     private
@@ -83,25 +87,35 @@ module GitHooksExt
 
     def worktrees
       out = capture('git', 'worktree', 'list', '--porcelain', '-z')
-      return nil unless out && (out.empty? || out.end_with?("\0"))
+      return unless out
+      raise InvalidList unless out.empty? || out.end_with?("\0")
 
       items = []
-      current = nil
+      defaults = { head: '', branch: '', locked: false, reason: '' }
+      current = defaults.dup
       out.split("\0", -1).each do |token|
         if token.empty?
-          items << current if current
-          current = nil
-        elsif token.start_with?('worktree ')
-          return nil if current || token == 'worktree '
+          next unless current[:path]
 
-          current = { path: token[9..-1], head: '', branch: '', locked: false, reason: '' }
-        elsif current
-          current[:head] = token[5..-1] if token.start_with?('HEAD ')
-          current[:branch] = token[7..-1] if token.start_with?('branch ')
-          if token == 'locked' || token.start_with?('locked ')
-            current[:locked] = true
-            current[:reason] = token == 'locked' ? '' : token[7..-1]
-          end
+          items << current
+          current = defaults.dup
+          next
+        end
+
+        field, _, value = token.partition(' ')
+        case field
+        when 'worktree'
+          next if token == 'worktree'
+          raise InvalidList if current[:path] || value.empty?
+
+          current[:path] = value
+        when 'HEAD', 'branch'
+          current[field == 'HEAD' ? :head : :branch] = value unless value.empty?
+        when 'locked'
+          next if token == 'locked '
+
+          current[:locked] = true
+          current[:reason] = value
         end
       end
       items

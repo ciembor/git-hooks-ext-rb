@@ -14,6 +14,7 @@ jobs:
       - run: ruby test/unit.rb
       - run: GIT_HOOKS_EXT_BIN="$PWD/bin/git-hooks-ext" sh test/run.sh
       - run: sh test/package.sh
+      - run: sh test/bundler_commands.sh
 
   quality:
     runs-on: ubuntu-latest
@@ -37,3 +38,19 @@ jobs:
           path: |
             coverage/
             mutation/
+
+  cli-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - uses: actions/checkout@v4
+        with:
+          repository: ciembor/git-hooks-ext
+          ref: 371a97066b825bde08e8269d04159ffa4a4b7709
+          path: reference
+          persist-credentials: false
+      - run: make -C reference git-hooks-ext
+      - run: ruby test/compat/cli_parity.rb reference/git-hooks-ext

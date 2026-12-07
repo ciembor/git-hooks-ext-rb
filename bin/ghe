@@ -1,0 +1,3 @@
+#!/usr/bin/env ruby
+require_relative '../lib/git_hooks_ext'
+exit GitHooksExt::CLI.new.run(ARGV)

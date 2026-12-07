@@ -43,8 +43,8 @@ module GitHooksExt
       status
     end
 
-    def capture(*cmd)
-      out, status = Open3.capture2(*cmd, err: File::NULL)
+    def capture(*cmd, **options)
+      out, status = Open3.capture2(*cmd, binmode: true, **options)
       status.success? ? out : nil
     rescue Errno::ENOENT
       nil
@@ -62,12 +62,19 @@ module GitHooksExt
     end
 
     def git(*args)
-      system('git', *args)
-      child_status($?)
+      run_program('git', *args)
     end
 
-    def value(*args)
-      out = capture('git', *args)
+    def run_program(program, *args)
+      pid = Process.spawn([program, program], *args)
+      child_status(Process.wait2(pid).last)
+    rescue SystemCallError => e
+      warn "#{program}: #{e.class.new.message}"
+      1
+    end
+
+    def value(*args, **options)
+      out = capture('git', *args, **options)
       out&.lines&.first&.delete_suffix("\n")
     end
 
